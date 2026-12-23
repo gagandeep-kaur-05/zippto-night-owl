@@ -1,0 +1,8 @@
+issue,raw_rows,detection,proposed_action
+Exact duplicate rows,1133,Full-row match,Remove
+Format-variant duplicates,2569,Extra order_id rows beyond exact copies,"Normalise time and city, then keep one per order_id"
+UTC timestamps (raw rows),102224,created_at ends in Z,Add 5:30 to get IST
+Non-standard city spelling,102359,Not one of 4 standard names,Map explicitly
+Test rows,917,is_test is True,Exclude
+Refund rows,10128,"Negative rows, status REFUNDED","Deduplicate, link to original order"
+Cancelled rows,8793,status CANCELLED,Exclude from delivered metrics
