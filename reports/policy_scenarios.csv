@@ -1,0 +1,5 @@
+policy,basis,Bengaluru,Gurugram,Hyderabad,Mumbai,total
+control,all 8 weeks,75430.0,-226502.0,-210871.0,-6086.0,-368029.0
+control,"last 4 weeks, per 8 weeks",65389.0,-224760.0,-203850.0,17868.0,-345353.0
+free_delivery,all 8 weeks,-109314.0,-304977.0,-316978.0,-161126.0,-892395.0
+free_delivery,"last 4 weeks, per 8 weeks",-146404.0,-314433.0,-323570.0,-172607.0,-957013.0
