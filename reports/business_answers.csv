@@ -1,0 +1,41 @@
+question,metric,answer,sql
+Q1,Delivered orders after cleaning,"[{""delivered_orders"":316981}]",SELECT COUNT(*) AS delivered_orders FROM delivered;
+Q2,Net GMV by city since launch,"[{""city_rank"":1,""city"":""Bengaluru"",""net_gmv"":32123771.7399999984},{""city_rank"":2,""city"":""Mumbai"",""net_gmv"":29164027.4899999984},{""city_rank"":3,""city"":""Gurugram"",""net_gmv"":17017372.6600000001},{""city_rank"":4,""city"":""Hyderabad"",""net_gmv"":16815852.5199999996}]","SELECT RANK() OVER (ORDER BY SUM(gmv - refund_amount) DESC) AS city_rank, city,
+       ROUND(SUM(gmv - refund_amount), 2) AS net_gmv
+FROM launch GROUP BY city ORDER BY city_rank;"
+Q3,Night share of orders since launch (%),"[{""night_share_pct"":16.89}]","SELECT ROUND(100.0 * AVG(is_night::INT), 2) AS night_share_pct FROM launch;"
+Q4,Average order value since launch,"[{""period"":""night"",""aov"":475.08},{""period"":""day"",""aov"":575.3}]","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period, ROUND(AVG(gmv), 2) AS aov
+FROM launch GROUP BY period ORDER BY period DESC;"
+Q5,On-time delivery since launch (%),"[{""period"":""night"",""on_time_pct"":80.31},{""period"":""day"",""on_time_pct"":66.58}]","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period,
+       ROUND(100.0 * AVG((delivered_minutes <= promised_minutes)::INT), 2) AS on_time_pct
+FROM launch GROUP BY period ORDER BY period DESC;"
+Q6,Contribution margin per order since launch,"[{""period"":""night"",""cm_per_order"":-21.52,""cm_if_refunds_deducted"":-34.44},{""period"":""day"",""cm_per_order"":97.17,""cm_if_refunds_deducted"":86.76}]","SELECT 'night' AS period,
+       ROUND((SUM(pre_margin) - SUM(store_cost)) / SUM(orders), 2) AS cm_per_order,
+       ROUND((SUM(pre_margin) - SUM(store_cost) - SUM(refunded)) / SUM(orders), 2) AS cm_if_refunds_deducted
+FROM city_night
+UNION ALL
+SELECT 'day', ROUND(AVG(pre_store_margin), 2), ROUND(AVG(pre_store_margin - refund_amount), 2)
+FROM margin WHERE NOT is_night;"
+Q7,Night contribution margin per order by city (worst first),"[{""city"":""Hyderabad"",""cm_per_night_order"":-52.14},{""city"":""Gurugram"",""cm_per_night_order"":-50.65},{""city"":""Mumbai"",""cm_per_night_order"":-9.41},{""city"":""Bengaluru"",""cm_per_night_order"":-1.77}]","SELECT city, ROUND((pre_margin - store_cost) / orders, 2) AS cm_per_night_order
+FROM city_night ORDER BY cm_per_night_order;"
+Q8,Night repeat rate (%),"[{""night_customers"":8968,""repeat_customers"":7687,""repeat_rate_pct"":85.72}]","SELECT COUNT(*) AS night_customers,
+       COUNT(*) FILTER (WHERE n >= 2) AS repeat_customers,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE n >= 2) / COUNT(*), 2) AS repeat_rate_pct
+FROM (SELECT customer_id, COUNT(*) AS n FROM launch WHERE is_night GROUP BY customer_id);"
+Q9,Refund rate since launch (% of GMV),"[{""period"":""night"",""refund_rate_pct"":2.72},{""period"":""day"",""refund_rate_pct"":1.81}]","SELECT CASE WHEN is_night THEN 'night' ELSE 'day' END AS period,
+       ROUND(100.0 * SUM(refund_amount) / SUM(gmv), 2) AS refund_rate_pct
+FROM launch GROUP BY period ORDER BY period DESC;"
+Q10,Duplicate order rows removed,"[{""duplicate_rows"":3702}]",SELECT COUNT(*) - COUNT(DISTINCT order_id) AS duplicate_rows FROM raw_orders;
+Q11,Raw rows stamped in UTC,"[{""utc_rows"":102224}]",SELECT COUNT(*) AS utc_rows FROM raw_orders WHERE created_at LIKE '%Z';
+Q12,Night orders per assigned user since launch,"[{""experiment_group"":""control"",""assigned_users"":20902,""night_orders"":13589.0,""night_orders_per_user"":0.6501,""lift_pct"":0.0},{""experiment_group"":""free_delivery"",""assigned_users"":21098,""night_orders"":15754.0,""night_orders_per_user"":0.7467,""lift_pct"":14.85}]","WITH per_user AS (
+  SELECT e.experiment_group, e.customer_id, COUNT(o.order_id) AS night_orders
+  FROM experiment e
+  LEFT JOIN launch o ON o.customer_id = e.customer_id AND o.is_night
+  GROUP BY ALL),
+g AS (
+  SELECT experiment_group, COUNT(*) AS assigned_users, SUM(night_orders) AS night_orders,
+         AVG(night_orders) AS per_user
+  FROM per_user GROUP BY experiment_group)
+SELECT experiment_group, assigned_users, night_orders, ROUND(per_user, 4) AS night_orders_per_user,
+       ROUND(100 * (per_user / MAX(per_user) FILTER (WHERE experiment_group = 'control') OVER () - 1), 2) AS lift_pct
+FROM g ORDER BY experiment_group;"
