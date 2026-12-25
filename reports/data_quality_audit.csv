@@ -1,0 +1,5 @@
+step,rows_before,rows_removed,rows_after
+"Standardise city, time and types",340249,0,340249
+Remove duplicate rows,340249,3702,336547
+Remove test orders,336547,900,335647
+Move refunds to their own table,335647,10005,325642
