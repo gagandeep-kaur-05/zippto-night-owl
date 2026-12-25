@@ -1,0 +1,5 @@
+city,orders,pre_store_per_order,actual_orders_per_store_night,breakeven_orders_per_store_night
+Bengaluru,10070,49.39,44.96,46.57
+Gurugram,5239,47.68,23.39,48.23
+Hyderabad,5061,49.65,22.59,46.32
+Mumbai,8973,48.01,40.06,47.91
